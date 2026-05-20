@@ -3,7 +3,7 @@ substitutions:
   friendly_name: Media Player 1
 
 packages:
-  va: !include common/media-player.yaml
+  va: !include common/media-player-sendspin.yaml
 
 esphome:
   name: ${name}
@@ -24,9 +24,8 @@ ota:
     password: !secret ota_password
 
 media_player:
-  - platform: speaker
+  - platform: speaker_source
     id: !extend external_media_player
-    off_on_enabled: True
 
     on_turn_on:
       then:
@@ -35,7 +34,7 @@ media_player:
             service: switch.turn_on
             data:
               entity_id: switch.media_player_1_switch
-    
+
     on_turn_off:
       then:
         - logger.log: "Turn Off Media Player"
