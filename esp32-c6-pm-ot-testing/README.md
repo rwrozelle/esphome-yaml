@@ -17,9 +17,9 @@ Testing the external power_management component using the Nordic Semiconductor P
 * External Component Coap_Server on 300 second Ping Interval, Integrated to HA using Coap_Client_For_Esphome
 
 ### Test Results
-24 µA - Reading when no MCU attached to PPK2 power leads
-66 µA - Baseline Light Sleep
-80 µA - 1 Hour Average post startup
+* 24 µA - Reading when no MCU attached to PPK2 power leads
+* 66 µA - Baseline Light Sleep
+* 80 µA - 1 Hour Average post startup
 
 ![Alt text](./test-espc6-ot-pm-coap.png)
 
