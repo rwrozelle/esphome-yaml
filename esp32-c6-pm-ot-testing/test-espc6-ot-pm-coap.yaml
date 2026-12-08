@@ -1,0 +1,99 @@
+substitutions:
+  poll_period: 300sec
+  ping_interval: 300sec
+
+esphome:
+  name: test-espc6
+  suspend_loop: true
+  on_boot:
+    then:
+      - delay: 70s
+      - component.suspend: preferences_id
+      - logger.log: "stop preference storing"
+
+preferences:
+ id: preferences_id
+
+esp32:
+  #esp32-c6 Fire Beetle v1.2
+  variant: esp32c6
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+    log_level: INFO
+  watchdog_timeout: 0s
+
+logger:
+  level: DEBUG
+#  hardware_uart: UART0 # monitor via UART pins
+
+power_management:
+  - platform: esp32_power_management
+    enable_light_sleep: true
+    idle_time_before_sleep: 10
+    power_down_flash: true
+    power_down_peripherals: true
+
+openthread:
+  device_type: mtd
+  force_dataset: true
+  tlv: !secret openthread_tlv
+  poll_period: ${poll_period}
+  output_power: 0
+
+coap_server:
+  id: coap_server_id
+  server_ping_interval: ${ping_interval}
+  server_ping_retry: 4
+  client_ping_retry: 4
+  client_ping_interval: ${ping_interval}
+  oscore:
+    master_secret: !secret oscore_master_secret
+    master_salt: !secret oscore_master_salt
+    sender_id: "01"
+    recipient_id: "02"
+  on_client_connected:
+    then:
+      - delay: 10s
+      - logger.log:
+          format: "Client connected: %s, turning off Radio Always On"
+          args: ["client_address.c_str()"]
+      - switch.turn_off: radio_always_on_switch
+      - delay: 10s
+      - lambda: |-
+          id(coap_server_id)->republish_all();
+  on_client_disconnected:
+    then:
+      - logger.log:
+          format: "Client disconnected: %s, turning on Radio Always On"
+          args: ["client_address.c_str()"]
+      - switch.turn_on: radio_always_on_switch
+
+ota:
+  - platform: esphome
+    encryption:
+      key: !secret api_encryption_key
+
+switch:
+  # This runs at boot also because of initialization of switch
+  - platform: template
+    name: "Radio Always On"
+    id: radio_always_on_switch
+    optimistic: true
+    restore_mode: ALWAYS_ON
+    turn_on_action:
+      then:
+        - logger.log: "Radio Always On"
+        - openthread.set_poll_period: 0s
+    turn_off_action:
+      then:
+        - logger.log: "Radio Off When Idle"
+        - openthread.set_poll_period: ${poll_period}
+
+# used to determine if hardware reboots are occuring
+sensor:
+  - platform: uptime
+    name: "Uptime"
+    id: uptime_sensor_id
+    type: seconds
+    update_interval: ${poll_period}
